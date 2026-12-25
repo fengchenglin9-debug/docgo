@@ -1,0 +1,13 @@
+{
+  "name": "document-website",
+  "version": "1.0.0",
+  "description": "文档生成网站：Word/Excel/PPT 生成与润色",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "docx": "^8.5.0",
+    "exceljs": "^4.4.0",
+    "pptxgenjs": "^3.12.0"
+  }
+}
