@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DocGo · 文档生成</title>
+<style>
+:root{--blue:#2563eb;--blue2:#1d4ed8;--bg:#f3f6fb;--card:#fff;--text:#1f2937;--muted:#6b7280;--border:#e2e8f0;--ok:#16a34a;--warn:#d97706}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,var(--blue),#0ea5e9);color:#fff;padding:18px 16px 14px}
+header h1{margin:0;font-size:26px;letter-spacing:.5px}
+header p{margin:4px 0 0;font-size:13px;opacity:.9}
+nav{display:flex;gap:8px;padding:12px 12px 0;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 auto;border:1px solid var(--border);background:#fff;padding:9px 16px;border-radius:999px;font-size:15px;cursor:pointer}
+nav button.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+main{padding:12px;max-width:860px;margin:0 auto}
+section{display:none}
+section.on{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:16px}
+label{font-size:13px;color:var(--muted);display:block;margin:8px 0 4px}
+input,select,textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:15px;font-family:inherit;background:#fff}
+textarea{min-height:150px;resize:vertical;line-height:1.6}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:110px}
+.btn{background:var(--blue);color:#fff;border:none;padding:12px 18px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;width:100%}
+.btn:active{background:var(--blue2)}
+.btn.sub{background:#eef2ff;color:var(--blue)}
+.btn.small{width:auto;padding:8px 14px;font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chips button{border:1px solid var(--border);background:#fff;padding:8px 14px;border-radius:999px;font-size:14px;cursor:pointer}
+.chips button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.hint{font-size:12px;color:var(--muted);line-height:1.6}
+.msg{font-size:13px;margin:8px 0;display:none;padding:10px;border-radius:10px}
+.msg.err{display:block;background:#fef2f2;color:#b91c1c}
+.msg.ok{display:block;background:#f0fdf4;color:var(--ok)}
+.msg.warn{display:block;background:#fffbeb;color:var(--warn)}
+.compare{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:640px){.compare{grid-template-columns:1fr 1fr}}
+.compare .pane{border:1px solid var(--border);border-radius:10px;padding:10px;white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.7;max-height:320px;overflow:auto}
+.compare .pane b{display:block;margin-bottom:6px;color:var(--muted);font-size:12px}
+mark{background:#bbf7d0;padding:0 1px}
+.paper{background:#fff;border:1px solid var(--border);box-shadow:0 2px 10px rgba(0,0,0,.06);padding:28px 24px;min-height:200px}
+.paper h2{text-align:center;margin:0 0 16px}
+.paper p{text-indent:2em;line-height:1.8;margin:0 0 8px;text-align:justify}
+.paper h4{margin:14px 0 6px}
+table.grid{border-collapse:collapse;width:100%;font-size:14px}
+table.grid td,table.grid th{border:1px solid var(--border);padding:4px}
+table.grid input{border:none;padding:6px;font-size:14px;min-width:64px}
+.tablewrap{overflow-x:auto}
+.slide{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;background:#fff}
+.slide h4{margin:0 0 8px}
+.slide ul{margin:0;padding-left:20px;line-height:1.8}
+.hist{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.hist button{margin-left:6px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+canvas{max-width:100%;background:#fff;border:1px solid var(--border);border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>DocGo</h1>
+  <p>Word · Excel · PPT 一站生成，粘贴原文或描述需求即可</p>
+</header>
+<nav id="tabs">
+  <button data-t="word" class="on">📄 Word</button>
+  <button data-t="excel">📊 Excel</button>
+  <button data-t="ppt">🎞 PPT</button>
+  <button data-t="refs">📚 参考文献</button>
+  <button data-t="history">🕘 历史</button>
+  <button data-t="settings">⚙️ 联网设置</button>
+</nav>
+<main>
+
+<!-- ============ Word ============ -->
+<section id="tab-word" class="on">
+  <div class="card">
+    <h3>原文</h3>
+    <label>标题</label>
+    <input id="w-title" placeholder="如：丘陵山地农业机械化发展研究">
+    <label>正文（小标题用 ## 开头）</label>
+    <textarea id="w-text" placeholder="把原文粘贴到这里，或上传文件读入…"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sub" onclick="document.getElementById('upload').click()">⬆ 上传文件读入</button>
+      <button class="btn sub" onclick="wordToPpt()">转成 PPT 大纲</button>
+    </div>
+    <input type="file" id="upload" accept=".docx,.pdf,.xlsx,.pptx,.txt,.md" hidden>
+    <p class="hint">支持 docx / pdf / xlsx / pptx / txt，自动跳到对应模式。扫描版 PDF 读不出文字会提示。</p>
+    <div class="msg" id="w-msg"></div>
+  </div>
+  <div class="card">
+    <h3>润色改写</h3>
+    <div class="chips" id="polish-modes">
+      <button data-m="fix">仅纠错</button>
+      <button data-m="polish" class="on">适度润色</button>
+      <button data-m="rewrite">深度改写</button>
+      <button data-m="reduce">降重</button>
+      <button data-m="expand">扩写</button>
+      <button data-m="shrink">缩写</button>
+    </div>
+    <button class="btn" id="polish-btn" onclick="doPolish()">开始处理</button>
+    <p class="hint" id="polish-hint">未填 API Key 时用离线规则处理，效果有限；到「联网设置」填 Key 可联网润色。</p>
+    <div id="compare-wrap" style="display:none;margin-top:12px">
+      <div class="compare">
+        <div class="pane"><b>原文</b><span id="cmp-old"></span></div>
+        <div class="pane"><b>新稿（绿色为改动）</b><span id="cmp-new"></span></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" onclick="acceptPolish()">采用新稿</button>
+        <button class="btn sub" onclick="document.getElementById('compare-wrap').style.display='none'">放弃</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>排版格式</h3>
+    <label>模板</label>
+    <div class="row">
+      <select id="w-template" onchange="applyTemplate()">
+        <option value="paper">课程论文</option>
+        <option value="lab">实验报告</option>
+        <option value="notice">通知公文</option>
+        <option value="summary">总结心得</option>
+      </select>
+      <button class="btn sub small" onclick="saveTemplate()">保存为我的模板</button>
+    </div>
+    <div id="my-templates" class="chips"></div>
+    <div class="row">
+      <div><label>字体</label><select id="f-font"><option>宋体</option><option>黑体</option><option>仿宋</option><option>楷体</option><option>微软雅黑</option></select></div>
+      <div><label>字号(pt)</label><input id="f-size" type="number" value="12" min="9" max="22"></div>
+      <div><label>标题字号</label><input id="f-tsize" type="number" value="18" min="12" max="32"></div>
+    </div>
+    <div class="row">
+      <div><label>行距(倍)</label><input id="f-line" type="number" value="1.5" step="0.1" min="1" max="3"></div>
+      <div><label>页边距(cm)</label><input id="f-margin" type="number" value="2.54" step="0.1" min="1" max="5"></div>
+      <div><label>页眉</label><input id="f-header" placeholder="可留空"></div>
+    </div>
+    <label><input type="checkbox" id="f-page" checked style="width:auto"> 显示页码</label>
+    <label>老师的格式要求（粘贴后自动识别）</label>
+    <textarea id="f-require" style="min-height:64px" placeholder="如：宋体小四，1.5倍行距，页边距2.5cm，页眉写课程名"></textarea>
+    <button class="btn sub" onclick="parseRequire()">识别并套用</button>
+  </div>
+  <div class="card">
+    <h3>预览</h3>
+    <div class="paper" id="w-preview"><p class="hint">填写标题和正文后点「刷新预览」</p></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sub" onclick="previewWord()">刷新预览</button>
+      <button class="btn" onclick="downloadWord()">⬇ 下载 Word (.docx)</button>
+    </div>
+    <p class="hint" id="chart-note"></p>
+  </div>
+</section>
+
+<!-- ============ Excel ============ -->
+<section id="tab-excel">
+  <div class="card">
+    <h3>生成表格</h3>
+    <label>描述需求</label>
+    <div class="row">
+      <input id="e-desc" placeholder="如：班级成绩表 / 活动预算表 / 考勤表">
+      <button class="btn small" style="flex:0 0 auto" onclick="genStructure()">生成结构</button>
+    </div>
+    <label>或粘贴数据（Excel 里复制过来，Tab/逗号分隔）</label>
+    <textarea id="e-paste" style="min-height:90px" placeholder="姓名&#9;语文&#9;数学&#10;张三&#9;90&#9;85"></textarea>
+    <button class="btn sub" onclick="parsePaste()">读入粘贴数据</button>
+    <div class="msg" id="e-msg"></div>
+  </div>
+  <div class="card">
+    <h3>编辑表格</h3>
+    <label>表格标题</label>
+    <input id="e-title" placeholder="如：期末成绩统计表">
+    <div class="tablewrap" style="margin-top:10px"><table class="grid" id="e-table"></table></div>
+    <div class="chips">
+      <button onclick="addRow()">＋ 加一行</button>
+      <button onclick="addCol()">＋ 加一列</button>
+      <button onclick="delRow()">－ 删末行</button>
+    </div>
+    <label><input type="checkbox" id="e-summary" checked style="width:auto"> 自动加合计 / 平均行（数值列）</label>
+    <p class="hint">单元格可填公式，如 =SUM(B2:D2)、=AVERAGE(B2:D2)。未知数据留空，不会编造。</p>
+  </div>
+  <div class="card">
+    <h3>图表</h3>
+    <div class="row">
+      <div><label>图表类型</label><select id="e-chart-type"><option value="bar">柱状图</option><option value="line">折线图</option><option value="pie">饼图</option></select></div>
+      <div><label>类别列（第几列，从1数）</label><input id="e-chart-cat" type="number" value="1" min="1"></div>
+      <div><label>数值列（第几列）</label><input id="e-chart-val" type="number" value="2" min="1"></div>
+    </div>
+    <canvas id="e-canvas" width="760" height="440" style="margin-top:10px"></canvas>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sub" onclick="drawChart()">生成图表预览</button>
+      <button class="btn sub" onclick="chartToWord()">图表插入 Word</button>
+    </div>
+  </div>
+  <button class="btn" onclick="downloadExcel()">⬇ 下载 Excel (.xlsx)</button>
+</section>
+
+<!-- ============ PPT ============ -->
+<section id="tab-ppt">
+  <div class="card">
+    <h3>生成 PPT</h3>
+    <label>主题</label>
+    <input id="p-topic" placeholder="如：丘陵山地农机发展现状与对策">
+    <div class="row">
+      <div><label>页数（不含封面）</label><input id="p-pages" type="number" value="6" min="1" max="30"></div>
+      <div><label>风格</label><select id="p-style">
+        <option value="blue">商务蓝</option><option value="green">清新绿</option>
+        <option value="orange">活力橙</option><option value="dark">深色酷</option><option value="light">简约浅</option>
+      </select></div>
+    </div>
+    <label>补充材料（可选，每行一个要点）</label>
+    <textarea id="p-material" style="min-height:80px" placeholder="把已有素材贴进来，会分配到各页"></textarea>
+    <button class="btn" onclick="genOutline()">生成大纲</button>
+    <div class="msg" id="p-msg"></div>
+  </div>
+  <div class="card">
+    <h3>大纲编辑</h3>
+    <p class="hint">格式：## 页标题，每行一个要点，&gt; 开头是演讲备注。</p>
+    <textarea id="p-outline" style="min-height:220px" placeholder="生成后在这里修改…"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sub" onclick="previewPpt()">预览</button>
+      <button class="btn" onclick="downloadPpt()">⬇ 下载 PPT (.pptx)</button>
+    </div>
+    <div id="p-preview" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- ============ 参考文献 ============ -->
+<section id="tab-refs">
+  <div class="card">
+    <h3>添加文献（GB/T 7714）</h3>
+    <div class="row">
+      <div><label>类型</label><select id="r-type">
+        <option value="book">图书 [M]</option><option value="journal">期刊 [J]</option>
+        <option value="thesis">学位论文 [D]</option><option value="web">网页 [EB/OL]</option>
+      </select></div>
+      <div><label>年份</label><input id="r-year" placeholder="2020"></div>
+    </div>
+    <label>作者</label><input id="r-author" placeholder="张三, 李四">
+    <label>题名</label><input id="r-title" placeholder="农业机械化发展研究">
+    <label>出版社 / 刊名 / 学校</label><input id="r-source" placeholder="中国农业出版社">
+    <div class="row">
+      <div><label>出版地（图书）</label><input id="r-place" placeholder="北京"></div>
+      <div><label>卷期页码（期刊）</label><input id="r-volume" placeholder="35(2): 10-15"></div>
+    </div>
+    <label>链接（网页）</label><input id="r-url" placeholder="https://…">
+    <button class="btn" style="margin-top:12px" onclick="addRef()">添加并生成</button>
+    <p class="hint">缺失信息会标「待补充」，不会编造。</p>
+  </div>
+  <div class="card">
+    <h3>已生成</h3>
+    <div id="r-list" style="white-space:pre-wrap;line-height:1.9;font-size:14px">暂无</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sub" onclick="refsToWord()">插入 Word 文档末尾</button>
+      <button class="btn sub" onclick="clearRefs()">清空</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 历史 ============ -->
+<section id="tab-history">
+  <div class="card">
+    <h3>历史记录</h3>
+    <p class="hint">保存在本浏览器，点「打开」可继续编辑。</p>
+    <div id="hist-list">暂无记录</div>
+  </div>
+</section>
+
+<!-- ============ 联网设置 ============ -->
+<section id="tab-settings">
+  <div class="card">
+    <h3>联网 AI 设置（可选）</h3>
+    <p class="hint">填 API Key 后润色/大纲/表格结构走联网模型；不填用离线规则。Key 只存在当前页面内存，不保存、不上传到本站服务器存储。</p>
+    <label>服务商</label>
+    <select id="ai-provider" onchange="aiPreset()">
+      <option value="deepseek">DeepSeek</option>
+      <option value="qwen">通义千问</option>
+      <option value="kimi">Kimi</option>
+      <option value="glm">智谱 GLM</option>
+      <option value="openai">OpenAI</option>
+      <option value="custom">自定义</option>
+    </select>
+    <label>接口地址</label><input id="ai-base" value="https://api.deepseek.com/v1">
+    <label>模型</label><input id="ai-model" value="deepseek-chat">
+    <label>API Key</label><input id="ai-key" type="password" placeholder="sk-…" autocomplete="off">
+    <div class="row" style="margin-top:12px">
+      <button class="btn sub" onclick="aiTest()">检测联网状态</button>
+    </div>
+    <div class="msg" id="ai-msg"></div>
+  </div>
+</section>
+</main>
+<footer>DocGo · 文档生成</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const escH = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let polishMode = 'polish', polishedText = '', refs = [], refEntries = [], wordChart = null;
+let excelRows = [['姓名','语文','数学','英语','总分','平均分'],['张三','90','85','88','=SUM(B2:D2)','=AVERAGE(B2:D2)'],['李四','76','92','81','=SUM(B3:D3)','=AVERAGE(B3:D3)']];
+
+/* tabs */
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('on'));
+  document.querySelectorAll('main section').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); $('tab-' + b.dataset.t).classList.add('on');
+  if (b.dataset.t === 'history') renderHistory();
+});
+function gotoTab(t){ document.querySelector(`#tabs button[data-t="${t}"]`).click(); }
+function msg(id, text, kind){ const el = $(id); el.textContent = text; el.className = 'msg ' + (kind || 'ok'); }
+async function api(path, body){
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  const ct = r.headers.get('content-type') || '';
+  if (ct.includes('application/json')) { const d = await r.json(); if (!r.ok) throw new Error(d.error || '请求失败'); return d; }
+  if (!r.ok) throw new Error('生成失败 HTTP ' + r.status);
+  return r.blob();
+}
+function aiConfig(){
+  const key = $('ai-key').value.trim();
+  return key ? {apiKey:key, baseUrl:$('ai-base').value.trim(), model:$('ai-model').value.trim()} : null;
+}
+function downloadBlob(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+/* ---- 上传 ---- */
+$('upload').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  msg('w-msg', '正在读取 ' + file.name + ' …', 'warn');
+  try {
+    const buf = await file.arrayBuffer();
+    let bin = ''; const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+    const d = await api('/api/parse', {filename: file.name, dataBase64: btoa(bin)});
+    if (d.kind === 'excel') { $('e-paste').value = d.text; parsePaste(); gotoTab('excel'); }
+    else if (d.kind === 'ppt') { $('p-outline').value = d.text; gotoTab('ppt'); }
+    else { $('w-text').value = d.text; if (!$('w-title').value) $('w-title').value = file.name.replace(/\.[^.]+$/, ''); }
+    msg('w-msg', '已读入：' + file.name, 'ok');
+  } catch (err) { msg('w-msg', '读入失败：' + err.message, 'err'); }
+  e.target.value = '';
+};
+
+/* ---- Word 润色 ---- */
+document.querySelectorAll('#polish-modes button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#polish-modes button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); polishMode = b.dataset.m;
+});
+function diffMark(oldT, newT){
+  const oldSet = new Set(oldT.split(/(?<=[。！？；\n])/).map(s => s.trim()).filter(Boolean));
+  return newT.split(/(?<=[。！？；\n])/).map(s =>
+    oldSet.has(s.trim()) || !s.trim() ? escH(s) : '<mark>' + escH(s) + '</mark>').join('');
+}
+async function doPolish(){
+  const text = $('w-text').value.trim();
+  if (!text) return msg('w-msg', '先粘贴原文', 'err');
+  $('polish-btn').textContent = '处理中…'; $('polish-btn').disabled = true;
+  try {
+    const d = await api('/api/polish', {text, mode: polishMode, ai: aiConfig()});
+    polishedText = d.text;
+    $('cmp-old').textContent = text;
+    $('cmp-new').innerHTML = diffMark(text, d.text);
+    $('compare-wrap').style.display = 'block';
+    msg('w-msg', d.source === 'ai' ? '联网处理完成' : '离线处理完成（效果有限，填 API Key 可联网）', d.source === 'ai' ? 'ok' : 'warn');
+  } catch (err) { msg('w-msg', err.message, 'err'); }
+  $('polish-btn').textContent = '开始处理'; $('polish-btn').disabled = false;
+}
+function acceptPolish(){
+  $('w-text').value = polishedText;
+  $('compare-wrap').style.display = 'none';
+  previewWord(); msg('w-msg', '已采用新稿，可继续手动修改', 'ok');
+}
+
+/* ---- 模板 ---- */
+const TEMPLATES = {
+  paper:  {font:'宋体', size:12, tsize:18, line:1.5, margin:2.54, header:''},
+  lab:    {font:'宋体', size:12, tsize:16, line:1.5, margin:2.54, header:'实验报告'},
+  notice: {font:'仿宋', size:16, tsize:22, line:1.6, margin:3.17, header:''},
+  summary:{font:'楷体', size:14, tsize:18, line:1.5, margin:2.54, header:''},
+};
+function setFormat(f){
+  $('f-font').value = f.font; $('f-size').value = f.size; $('f-tsize').value = f.tsize;
+  $('f-line').value = f.line; $('f-margin').value = f.margin; $('f-header').value = f.header || '';
+}
+function getFormat(){
+  return {font:$('f-font').value, size:+$('f-size').value, titleSize:+$('f-tsize').value,
+    lineSpacing:+$('f-line').value, margin:+$('f-margin').value, header:$('f-header').value,
+    pageNumber:$('f-page').checked, firstIndent:true};
+}
+function applyTemplate(){ setFormat(TEMPLATES[$('w-template').value]); previewWord(); }
+function myTemplates(){ try { return JSON.parse(localStorage.getItem('docgo-templates') || '{}'); } catch { return {}; } }
+function renderMyTemplates(){
+  const t = myTemplates();
+  $('my-templates').innerHTML = Object.keys(t).map(name =>
+    `<button onclick="useMyTemplate('${escH(name)}')">${escH(name)}</button>
+     <button onclick="delMyTemplate('${escH(name)}')" title="删除">✕</button>`).join('');
+}
+function saveTemplate(){
+  const name = prompt('模板名称（如：我们学校论文格式）'); if (!name) return;
+  const t = myTemplates(); const f = getFormat();
+  t[name] = {font:f.font, size:f.size, tsize:f.titleSize, line:f.lineSpacing, margin:f.margin, header:f.header};
+  localStorage.setItem('docgo-templates', JSON.stringify(t)); renderMyTemplates();
+  msg('w-msg', '模板已保存：' + name, 'ok');
+}
+function useMyTemplate(name){ setFormat(myTemplates()[name]); previewWord(); }
+function delMyTemplate(name){
+  const t = myTemplates(); delete t[name];
+  localStorage.setItem('docgo-templates', JSON.stringify(t)); renderMyTemplates();
+}
+function parseRequire(){
+  const s = $('f-require').value;
+  const fonts = ['宋体','黑体','仿宋','楷体','微软雅黑'];
+  const font = fonts.find(f => s.includes(f)); if (font) $('f-font').value = font;
+  const sizeMap = {'小四':12,'四号':14,'小三':15,'三号':16,'小二':18,'二号':22,'五号':10.5,'小五':9};
+  for (const k in sizeMap) if (s.includes(k)) { $('f-size').value = sizeMap[k]; break; }
+  const line = s.match(/(\d(?:\.\d)?)\s*倍行距/); if (line) $('f-line').value = line[1];
+  if (s.includes('单倍行距')) $('f-line').value = 1;
+  const margin = s.match(/页边距\s*(\d(?:\.\d+)?)\s*(cm|厘米)?/); if (margin) $('f-margin').value = margin[1];
+  const header = s.match(/页眉[写为：:]*\s*([^\s，。；]+)/); if (header) $('f-header').value = header[1];
+  previewWord(); msg('w-msg', '已按要求套用，请核对各项数值', 'ok');
+}
+function previewWord(){
+  const title = $('w-title').value.trim(), text = $('w-text').value;
+  const f = getFormat();
+  let html = title ? `<h2 style="font-size:${f.titleSize + 4}px">${escH(title)}</h2>` : '';
+  html += text.split('\n').map(line => {
+    const l = line.trim(); if (!l) return '';
+    const h = l.match(/^#{1,3}\s+(.*)/);
+    return h ? `<h4>${escH(h[1])}</h4>` : `<p style="font-size:${f.size + 3}px;line-height:${f.lineSpacing + 0.3}">${escH(l)}</p>`;
+  }).join('');
+  $('w-preview').innerHTML = html || '<p class="hint">填写标题和正文后点「刷新预览」</p>';
+}
+async function downloadWord(){
+  if (!$('w-text').value.trim()) return msg('w-msg', '正文为空', 'err');
+  try {
+    const blob = await api('/api/generate/word', {title:$('w-title').value.trim(), content:$('w-text').value,
+      format:getFormat(), references:refs, chart:wordChart});
+    downloadBlob(blob, ($('w-title').value.trim() || 'DocGo文档') + '.docx');
+    saveHistory('word', $('w-title').value.trim() || '未命名文档', {title:$('w-title').value, text:$('w-text').value});
+    msg('w-msg', 'Word 已生成下载', 'ok');
+  } catch (err) { msg('w-msg', err.message, 'err'); }
+}
+async function wordToPpt(){
+  const text = $('w-text').value.trim();
+  if (!text) return msg('w-msg', '先填写正文', 'err');
+  try {
+    const d = await api('/api/word-to-ppt', {text});
+    $('p-topic').value = $('w-title').value.trim();
+    $('p-outline').value = slidesToText(d.slides);
+    gotoTab('ppt'); previewPpt();
+    msg('p-msg', '已由 Word 内容生成 PPT 大纲', 'ok');
+  } catch (err) { msg('w-msg', err.message, 'err'); }
+}
+
+/* ---- Excel ---- */
+function renderTable(){
+  $('e-table').innerHTML = excelRows.map((r, i) =>
+    '<tr>' + r.map((c, j) => `<td><input value="${escH(c)}" onchange="excelRows[${i}][${j}]=this.value"></td>`).join('') + '</tr>').join('');
+}
+function addRow(){ excelRows.push(Array(excelRows[0].length).fill('')); renderTable(); }
+function addCol(){ excelRows.forEach(r => r.push('')); renderTable(); }
+function delRow(){ if (excelRows.length > 1) excelRows.pop(); renderTable(); }
+function parsePaste(){
+  const s = $('e-paste').value.trim(); if (!s) return msg('e-msg', '先粘贴数据', 'err');
+  excelRows = s.split('\n').map(line => line.split(/\t|,/).map(c => c.trim()));
+  const w = Math.max(...excelRows.map(r => r.length));
+  excelRows.forEach(r => { while (r.length < w) r.push(''); });
+  renderTable(); msg('e-msg', '已读入 ' + excelRows.length + ' 行', 'ok');
+}
+async function genStructure(){
+  const desc = $('e-desc').value.trim(); if (!desc) return msg('e-msg', '先描述需求', 'err');
+  try {
+    const d = await api('/api/excel-structure', {desc, ai: aiConfig()});
+    excelRows = d.rows.map(r => r.map(c => String(c ?? '')));
+    if (!$('e-title').value) $('e-title').value = desc;
+    renderTable();
+    msg('e-msg', d.source === 'ai' ? '联网生成结构完成' : '已生成结构（离线模板），填入你的数据', 'ok');
+  } catch (err) { msg('e-msg', err.message, 'err'); }
+}
+function chartData(){
+  const cat = +$('e-chart-cat').value - 1, val = +$('e-chart-val').value - 1;
+  const labels = [], values = [];
+  excelRows.slice(1).forEach(r => {
+    const v = parseFloat(r[val]);
+    if (!isNaN(v)) { labels.push(r[cat] || ''); values.push(v); }
+  });
+  return {labels, values, type:$('e-chart-type').value, title:$('e-title').value.trim()};
+}
+function drawChart(){
+  const {labels, values, type} = chartData();
+  const cv = $('e-canvas'), ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!values.length) { msg('e-msg', '数值列没有可画图的数据', 'err'); return; }
+  const colors = ['#4f81bd','#c0504d','#9bbb59','#8064a2','#4bacc6','#f79646','#2c4a7c','#953735'];
+  ctx.font = '14px sans-serif'; ctx.fillStyle = '#333';
+  if (type === 'pie') {
+    const total = values.reduce((a,b) => a + Math.abs(b), 0) || 1;
+    let start = -Math.PI / 2;
+    values.forEach((v, i) => {
+      const ang = Math.abs(v) / total * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(300, 220); ctx.arc(300, 220, 180, start, start + ang);
+      ctx.fillStyle = colors[i % 8]; ctx.fill(); start += ang;
+      ctx.fillRect(540, 60 + i * 30, 16, 16); ctx.fillStyle = '#333';
+      ctx.fillText((labels[i] || '') + ' ' + v, 564, 74 + i * 30);
+    });
+    return;
+  }
+  const L = 70, R = 720, T = 30, B = 380;
+  const max = Math.max(...values, 1) * 1.15;
+  ctx.strokeStyle = '#ccc';
+  for (let g = 0; g <= 4; g++) { const y = T + (B - T) * g / 4; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); }
+  const slot = (R - L) / values.length;
+  if (type === 'line') {
+    ctx.strokeStyle = colors[0]; ctx.lineWidth = 3; ctx.beginPath();
+    values.forEach((v, i) => { const x = L + slot * (i + .5), y = B - v / max * (B - T); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke();
+    values.forEach((v, i) => { const x = L + slot * (i + .5), y = B - v / max * (B - T);
+      ctx.fillStyle = colors[1]; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#333'; ctx.fillText(labels[i] || '', x - 14, B + 24); ctx.fillText(v, x - 10, y - 12); });
+  } else {
+    values.forEach((v, i) => {
+      const bw = Math.min(80, slot * .6), x = L + slot * i + (slot - bw) / 2, h = v / max * (B - T);
+      ctx.fillStyle = colors[i % 8]; ctx.fillRect(x, B - h, bw, h);
+      ctx.fillStyle = '#333'; ctx.fillText(labels[i] || '', x, B + 24); ctx.fillText(v, x, B - h - 8);
+    });
+  }
+}
+function chartToWord(){
+  const d = chartData();
+  if (!d.values.length) return msg('e-msg', '先生成图表数据', 'err');
+  wordChart = d;
+  $('chart-note').textContent = '已附加图表，下载 Word 时会插入文档。';
+  gotoTab('word'); msg('w-msg', '图表已准备好，下载 Word 时插入', 'ok');
+}
+async function downloadExcel(){
+  try {
+    const blob = await api('/api/generate/excel', {title:$('e-title').value.trim(), rows:excelRows,
+      summary:$('e-summary').checked, chart:chartData().values.length ? chartData() : null});
+    downloadBlob(blob, ($('e-title').value.trim() || 'DocGo表格') + '.xlsx');
+    saveHistory('excel', $('e-title').value.trim() || '未命名表格', {title:$('e-title').value, rows:excelRows});
+    msg('e-msg', 'Excel 已生成下载', 'ok');
+  } catch (err) { msg('e-msg', err.message, 'err'); }
+}
+
+/* ---- PPT ---- */
+function slidesToText(slides){
+  return slides.map(s => '## ' + s.title + '\n' + (s.bullets || []).map(b => '- ' + b).join('\n') +
+    (s.notes ? '\n> ' + s.notes : '')).join('\n\n');
+}
+function textToSlides(text){
+  const slides = []; let cur = null;
+  text.split('\n').forEach(line => {
+    const l = line.trim(); if (!l) return;
+    if (l.startsWith('##')) { cur = {title:l.replace(/^#+\s*/, ''), bullets:[], notes:''}; slides.push(cur); }
+    else if (l.startsWith('>')) { if (cur) cur.notes = l.slice(1).trim(); }
+    else if (cur) cur.bullets.push(l.replace(/^[-·•]\s*/, ''));
+  });
+  return slides;
+}
+async function genOutline(){
+  const topic = $('p-topic').value.trim(); if (!topic) return msg('p-msg', '先填主题', 'err');
+  try {
+    const d = await api('/api/ppt-outline', {topic, pages:+$('p-pages').value, material:$('p-material').value, ai:aiConfig()});
+    $('p-outline').value = slidesToText(d.slides);
+    previewPpt();
+    msg('p-msg', d.source === 'ai' ? '联网大纲生成完成' : '离线大纲已生成，请补充要点（填 Key 可联网生成）', d.source === 'ai' ? 'ok' : 'warn');
+  } catch (err) { msg('p-msg', err.message, 'err'); }
+}
+function previewPpt(){
+  const slides = textToSlides($('p-outline').value);
+  $('p-preview').innerHTML = slides.map((s, i) =>
+    `<div class="slide"><h4>${i + 1}. ${escH(s.title)}</h4><ul>${s.bullets.map(b => `<li>${escH(b)}</li>`).join('')}</ul></div>`).join('')
+    || '<p class="hint">暂无大纲</p>';
+}
+async function downloadPpt(){
+  const slides = textToSlides($('p-outline').value);
+  if (!slides.length) return msg('p-msg', '先生成大纲', 'err');
+  try {
+    const blob = await api('/api/generate/ppt', {title:$('p-topic').value.trim() || '演示文稿', slides, style:$('p-style').value});
+    downloadBlob(blob, ($('p-topic').value.trim() || 'DocGo演示') + '.pptx');
+    saveHistory('ppt', $('p-topic').value.trim() || '未命名PPT', {topic:$('p-topic').value, outline:$('p-outline').value});
+    msg('p-msg', 'PPT 已生成下载', 'ok');
+  } catch (err) { msg('p-msg', err.message, 'err'); }
+}
+
+/* ---- 参考文献 ---- */
+async function addRef(){
+  const e = {type:$('r-type').value, author:$('r-author').value.trim(), title:$('r-title').value.trim(),
+    source:$('r-source').value.trim(), place:$('r-place').value.trim(), year:$('r-year').value.trim(),
+    volume:$('r-volume').value.trim(), url:$('r-url').value.trim()};
+  if (!e.title) return alert('先填题名');
+  refEntries.push(e);
+  const d = await api('/api/references', {entries: refEntries});
+  refs = d.refs;
+  $('r-list').textContent = refs.join('\n');
+}
+function clearRefs(){ refs = []; refEntries = []; $('r-list').textContent = '暂无'; }
+function refsToWord(){
+  if (!refs.length) return alert('先添加文献');
+  gotoTab('word');
+  msg('w-msg', '参考文献已准备好，下载 Word 时自动附在文末', 'ok');
+}
+
+/* ---- 历史 ---- */
+function saveHistory(kind, name, data){
+  const h = JSON.parse(localStorage.getItem('docgo-history') || '[]');
+  h.unshift({kind, name, data, time:new Date().toLocaleString()});
+  localStorage.setItem('docgo-history', JSON.stringify(h.slice(0, 30)));
+}
+function renderHistory(){
+  const h = JSON.parse(localStorage.getItem('docgo-history') || '[]');
+  $('hist-list').innerHTML = h.length ? h.map((x, i) =>
+    `<div class="hist"><span>${{word:'📄',excel:'📊',ppt:'🎞'}[x.kind]} ${escH(x.name)}<br><small class="hint">${x.time}</small></span>
+     <span><button class="btn sub small" onclick="openHistory(${i})">打开</button>
+     <button class="btn sub small" onclick="delHistory(${i})">删除</button></span></div>`).join('')
+    : '暂无记录';
+}
+function openHistory(i){
+  const x = JSON.parse(localStorage.getItem('docgo-history') || '[]')[i]; if (!x) return;
+  if (x.kind === 'word') { $('w-title').value = x.data.title; $('w-text').value = x.data.text; gotoTab('word'); previewWord(); }
+  if (x.kind === 'excel') { $('e-title').value = x.data.title; excelRows = x.data.rows; renderTable(); gotoTab('excel'); }
+  if (x.kind === 'ppt') { $('p-topic').value = x.data.topic; $('p-outline').value = x.data.outline; gotoTab('ppt'); previewPpt(); }
+}
+function delHistory(i){
+  const h = JSON.parse(localStorage.getItem('docgo-history') || '[]');
+  h.splice(i, 1); localStorage.setItem('docgo-history', JSON.stringify(h)); renderHistory();
+}
+
+/* ---- 联网设置 ---- */
+const AI_PRESETS = {
+  deepseek:['https://api.deepseek.com/v1','deepseek-chat'],
+  qwen:['https://dashscope.aliyuncs.com/compatible-mode/v1','qwen-plus'],
+  kimi:['https://api.moonshot.cn/v1','moonshot-v1-8k'],
+  glm:['https://open.bigmodel.cn/api/paas/v4','glm-4-flash'],
+  openai:['https://api.openai.com/v1','gpt-4o-mini'],
+  custom:['',''],
+};
+function aiPreset(){
+  const p = AI_PRESETS[$('ai-provider').value];
+  if (p[0]) { $('ai-base').value = p[0]; $('ai-model').value = p[1]; }
+}
+async function aiTest(){
+  if (!aiConfig()) return msg('ai-msg', '先填 API Key', 'err');
+  msg('ai-msg', '检测中…', 'warn');
+  try { await api('/api/ai-test', {ai: aiConfig()}); msg('ai-msg', '联网正常，润色将走联网模型', 'ok'); }
+  catch (err) { msg('ai-msg', err.message, 'err'); }
+}
+
+renderTable(); renderMyTemplates(); drawChart();
+</script>
+</body>
+</html>
